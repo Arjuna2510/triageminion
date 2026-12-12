@@ -1,6 +1,5 @@
 # TriageMinion
 
-[![CI](https://github.com/Arjuna2510/triageminion/actions/workflows/ci.yml/badge.svg)](https://github.com/Arjuna2510/triageminion/actions/workflows/ci.yml)
 ![OpenMinion](https://img.shields.io/badge/OpenMinion-0.1_SDK-blue)
 ![Offline](https://img.shields.io/badge/runs-100%25_offline-green)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
