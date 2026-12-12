@@ -94,24 +94,26 @@ def triage_issue(repo: str, number: int, agent_id: str | None = None) -> Triage:
             f"triages with a keyword from its title, and summarise your "
             f"findings in plain text.")
         print(f"[agent notes] {notes.text}\n[session] {notes.session_id}")
+    # Same durable session, now with schema-validated output.
+    with Agent(agent_id=agent_id, instructions=INSTRUCTIONS,
+               tools=[recall_past_triages], output_type=Triage,
+               session_id=session) as agent:
         result = agent.run(
             "Now return ONLY the triage decision as JSON with fields: "
             "category, severity, labels, summary, likely_duplicate_of, "
-            "reply_draft.",
-            output_type=Triage)
+            "reply_draft.")
     return result.output
 
 
 def triage_text(text: str, agent_id: str | None = None) -> Triage:
     with Agent(agent_id=agent_id, instructions=INSTRUCTIONS,
-               tools=[recall_past_triages],
+               tools=[recall_past_triages], output_type=Triage,
                session_id="triageminion-text") as agent:
         result = agent.run(
             f"Triage this issue text:\n{text}\n"
             "Return ONLY the triage decision as JSON with fields: "
             "category, severity, labels, summary, likely_duplicate_of, "
-            "reply_draft.",
-            output_type=Triage)
+            "reply_draft.")
     return result.output
 
 

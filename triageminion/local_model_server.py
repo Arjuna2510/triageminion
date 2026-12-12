@@ -134,7 +134,7 @@ def _chat(body: dict) -> dict:
     norm = merged
     out = _llm.create_chat_completion(
         messages=norm,
-        max_tokens=body.get("max_tokens") or 512,
+        max_tokens=min(body.get("max_tokens") or 512, 512),
         temperature=body.get("temperature", 0.2),
         stop=body.get("stop"),
     )
