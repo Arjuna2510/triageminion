@@ -1,0 +1,71 @@
+# TriageMinion
+
+A GitHub issue-triage agent built on the **OpenMinion 0.1 Python SDK** for
+Cortensor Hackathon #5. It completes one useful, repeatable workflow:
+fetch a public GitHub issue → recall similar past triages from local memory →
+return a schema-validated triage decision (category, severity, labels,
+duplicate hint, maintainer reply draft) → remember it for next time.
+
+It runs **fully offline** if you want: the included
+`triageminion/local_model_server.py` serves any GGUF model (llama.cpp) behind
+an OpenAI-compatible endpoint that OpenMinion's `custom-openai-compatible`
+provider can talk to — no API key, no cloud. Any hosted provider OpenMinion
+supports (OpenAI, Anthropic, OpenRouter, Cortensor Portal, …) works too.
+
+## Quick start
+
+```bash
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install openminion pydantic
+
+# Option A: hosted provider
+openminion setup --provider openrouter --no-focus   # or openai/anthropic/…
+
+# Option B: local GGUF model, zero keys
+pip install llama-cpp-python
+python -m triageminion.local_model_server --model model.gguf --port 8899 &
+OPENAI_COMPATIBLE_API_KEY=local-no-key openminion setup \
+  --provider custom-openai-compatible --api-format openai-compatible \
+  --base-url http://127.0.0.1:8899/v1 --model local-gguf \
+  --agent triageminion --no-focus
+export NO_PROXY=127.0.0.1,localhost   # if your shell has a proxy set
+
+# Triage a real issue
+python -m triageminion.agent OpenMinion/openminion#1116 --agent triageminion
+
+# Or raw text
+python -m triageminion.agent --text "App crashes on startup after update" \
+  --agent triageminion
+```
+
+## OpenMinion SDK workflow
+
+- **Tools** — `@tool(min_scope="READ_ONLY", idempotent=True)` decorated
+  Python functions: `fetch_github_issue` (GitHub REST, no auth for public
+  repos) and `recall_past_triages` (searches the app-owned memory file).
+- **Forced first tool call** — `forced_tools=["fetch_github_issue"]`
+  guarantees the agent grounds itself in the real issue before reasoning.
+- **Sessions** — one durable `session_id` per issue; the second turn in the
+  same session produces the decision, so context carries over.
+- **Structured output** — `output_type=Triage` (Pydantic) validates the
+  decision; invalid model JSON raises `AgentOutputValidationError`.
+- **Provider switching** — the same code runs on a local GGUF model via
+  `custom-openai-compatible`, or any hosted provider, by config only.
+- **App-owned state** — triage history lives in
+  `.triageminion-memory.jsonl` (override with `TRIAGEMINION_MEMORY`), owned
+  by the application, not the runtime — per OpenMinion's guidance on which
+  state stays in the app.
+
+## Building Blocks Tested
+
+See [BUILDING_BLOCKS.md](BUILDING_BLOCKS.md) — what we used, what worked,
+what broke (with repro steps), and what we'd improve.
+
+## Layout
+
+```
+triageminion/agent.py               the agent (tools + workflow + CLI)
+triageminion/local_model_server.py  offline GGUF → OpenAI-compatible server
+examples/demo_issue.json            sample input for --text mode
+BUILDING_BLOCKS.md                  hackathon feedback note
+```

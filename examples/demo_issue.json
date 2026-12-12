@@ -1,0 +1,1 @@
+{"title": "Crash on startup after 0.1.26 update", "body": "Since updating, the CLI exits immediately with ProviderError on Linux. Repro: pip install -U openminion && openminion run. Expected: agent starts. Actual: traceback, exit 1."}

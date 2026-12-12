@@ -1,0 +1,5 @@
+.venv/
+.openminion/
+.triageminion-memory.jsonl
+__pycache__/
+*.gguf
