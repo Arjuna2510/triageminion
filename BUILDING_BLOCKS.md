@@ -11,7 +11,7 @@ environment, which is exactly why the offline path mattered.
 | --- | --- |
 | Python SDK facade | `from openminion import Agent, ProviderError, tool` |
 | Decorated tools | `@tool(min_scope="READ_ONLY", idempotent=True)` ×2 |
-| Forced tool call | `forced_tools=["fetch_github_issue"]` |
+| Forced tool call | `forced_tools=["triage_fetch_issue"]` |
 | Sessions | durable `session_id` per issue, two turns (notes → decision) |
 | Structured output | `output_type=Triage` (Pydantic), `result.output` |
 | Provider config | `openminion setup --provider custom-openai-compatible` |

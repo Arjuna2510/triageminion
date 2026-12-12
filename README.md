@@ -41,9 +41,9 @@ python -m triageminion.agent --text "App crashes on startup after update" \
 ## OpenMinion SDK workflow
 
 - **Tools** — `@tool(min_scope="READ_ONLY", idempotent=True)` decorated
-  Python functions: `fetch_github_issue` (GitHub REST, no auth for public
-  repos) and `recall_past_triages` (searches the app-owned memory file).
-- **Forced first tool call** — `forced_tools=["fetch_github_issue"]`
+  Python functions: `triage_fetch_issue` (GitHub REST, no auth for public
+  repos) and `triage_recall_past` (searches the app-owned memory file).
+- **Forced first tool call** — `forced_tools=["triage_fetch_issue"]`
   guarantees the agent grounds itself in the real issue before reasoning.
 - **Sessions** — one durable `session_id` per issue; the second turn in the
   same session produces the decision, so context carries over.

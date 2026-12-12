@@ -31,7 +31,7 @@ MEMORY_PATH = Path(os.environ.get(
 
 # ---------------------------------------------------------------- tools
 @tool(min_scope="READ_ONLY", idempotent=True)
-def fetch_github_issue(repo: str, number: int | str) -> str:
+def triage_fetch_issue(repo: str, number: int | str) -> str:
     """Fetch title, body, labels and state of a public GitHub issue.
 
     repo is 'owner/name', number is the issue number.
@@ -40,6 +40,7 @@ def fetch_github_issue(repo: str, number: int | str) -> str:
         f"https://api.github.com/repos/{repo}/issues/{number}",
         headers={"Accept": "application/vnd.github+json",
                  "User-Agent": "triageminion"})
+    print(f"[tool] triage_fetch_issue({repo}, {number})", flush=True)
     with urllib.request.urlopen(req, timeout=20) as resp:
         data = json.load(resp)
     labels = ", ".join(l["name"] for l in data.get("labels", [])) or "none"
@@ -49,7 +50,7 @@ def fetch_github_issue(repo: str, number: int | str) -> str:
 
 
 @tool(min_scope="READ_ONLY", idempotent=True)
-def recall_past_triages(keyword: str) -> str:
+def triage_recall_past(keyword: str) -> str:
     """Search TriageMinion's local memory for past triages matching a keyword."""
     if not MEMORY_PATH.exists():
         return "memory is empty (no past triages)"
@@ -81,8 +82,8 @@ class Triage(BaseModel):
 
 INSTRUCTIONS = (
     "You are TriageMinion, a GitHub issue triage assistant. "
-    "First call fetch_github_issue (or use the issue text given), then call "
-    "recall_past_triages with one keyword from the title to check for "
+    "First call triage_fetch_issue (or use the issue text given), then call "
+    "triage_recall_past with one keyword from the title to check for "
     "duplicates. Base every claim only on the tool results. "
     "Then produce the triage decision."
 )
@@ -91,8 +92,8 @@ INSTRUCTIONS = (
 def triage_issue(repo: str, number: int, agent_id: str | None = None) -> Triage:
     session = f"triageminion-{repo.replace('/', '-')}-{number}"
     with Agent(agent_id=agent_id, instructions=INSTRUCTIONS,
-               tools=[fetch_github_issue, recall_past_triages],
-               forced_tools=["fetch_github_issue"],
+               tools=[triage_fetch_issue, triage_recall_past],
+               forced_tools=["triage_fetch_issue"],
                session_id=session) as agent:
         notes = agent.run(
             f"Triage GitHub issue {repo}#{number}. Fetch it, recall past "
@@ -101,7 +102,7 @@ def triage_issue(repo: str, number: int, agent_id: str | None = None) -> Triage:
         print(f"[agent notes] {notes.text}\n[session] {notes.session_id}")
     # Same durable session, now with schema-validated output.
     with Agent(agent_id=agent_id, instructions=INSTRUCTIONS,
-               tools=[recall_past_triages], output_type=Triage,
+               tools=[triage_recall_past], output_type=Triage,
                session_id=session) as agent:
         result = agent.run(
             "Now return ONLY the triage decision as JSON with fields: "
@@ -112,7 +113,7 @@ def triage_issue(repo: str, number: int, agent_id: str | None = None) -> Triage:
 
 def triage_text(text: str, agent_id: str | None = None) -> Triage:
     with Agent(agent_id=agent_id, instructions=INSTRUCTIONS,
-               tools=[recall_past_triages], output_type=Triage,
+               tools=[triage_recall_past], output_type=Triage,
                session_id="triageminion-text") as agent:
         result = agent.run(
             f"Triage this issue text:\n{text}\n"
