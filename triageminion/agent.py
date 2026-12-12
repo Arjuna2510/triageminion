@@ -96,7 +96,9 @@ def triage_issue(repo: str, number: int, agent_id: str | None = None) -> Triage:
                forced_tools=["triage_fetch_issue"],
                session_id=session) as agent:
         notes = agent.run(
-            f"Triage GitHub issue {repo}#{number}. Fetch it, recall past "
+            f"Triage GitHub issue {repo}#{number}. Call triage_fetch_issue "
+            f"with repo exactly '{repo}' and number exactly {number}. "
+            f"Then recall past "
             f"triages with a keyword from its title, and summarise your "
             f"findings in plain text.")
         print(f"[agent notes] {notes.text}\n[session] {notes.session_id}")
