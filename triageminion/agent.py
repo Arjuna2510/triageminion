@@ -21,7 +21,7 @@ import os
 import urllib.request
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from openminion import Agent, ProviderError, tool
 
@@ -31,7 +31,7 @@ MEMORY_PATH = Path(os.environ.get(
 
 # ---------------------------------------------------------------- tools
 @tool(min_scope="READ_ONLY", idempotent=True)
-def fetch_github_issue(repo: str, number: int) -> str:
+def fetch_github_issue(repo: str, number: int | str) -> str:
     """Fetch title, body, labels and state of a public GitHub issue.
 
     repo is 'owner/name', number is the issue number.
@@ -72,6 +72,11 @@ class Triage(BaseModel):
         default="", description="Past issue it may duplicate, or empty")
     reply_draft: str = Field(
         description="Short, friendly maintainer reply draft")
+
+    @field_validator("likely_duplicate_of", "reply_draft", mode="before")
+    @classmethod
+    def _none_to_empty(cls, v):
+        return "" if v is None else v
 
 
 INSTRUCTIONS = (

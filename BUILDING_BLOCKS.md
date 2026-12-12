@@ -1,6 +1,6 @@
 # Building Blocks Tested — TriageMinion
 
-OpenMinion `0.1.26` (PyPI), Python 3.12, local Gemma 3n E4B GGUF served by
+OpenMinion `0.1.26` (PyPI), Python 3.12, local Qwen2.5-0.5B GGUF (Gemma 3n E4B also tested) served by
 our own OpenAI-compatible shim (`triageminion/local_model_server.py`) via the
 `custom-openai-compatible` provider. No hosted keys were available in our
 environment, which is exactly why the offline path mattered.
