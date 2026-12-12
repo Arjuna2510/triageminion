@@ -66,3 +66,9 @@ environment, which is exactly why the offline path mattered.
 - Portal/Gemma4 access wasn't available to us; per the hackathon page that
   isn't penalised, but a self-serve Portal key for hackathon participants
   would let more builders test the hosted path.
+6. **Small local models + tool envelopes.** A 0.5B model produced
+   `UNEXECUTABLE_TOOL_ENVELOPE` turns and copied placeholder arguments
+   (`owner/name`) literally; a 1.5B model with explicit arguments in the
+   prompt executed the forced tool correctly. Suggestion: surface the
+   raw envelope in diagnostics (target/reason were both "unknown"), and
+   document a minimum recommended local model size for tool use.
