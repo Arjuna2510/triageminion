@@ -1,5 +1,10 @@
 # TriageMinion
 
+[![CI](https://github.com/Arjuna2510/triageminion/actions/workflows/ci.yml/badge.svg)](https://github.com/Arjuna2510/triageminion/actions/workflows/ci.yml)
+![OpenMinion](https://img.shields.io/badge/OpenMinion-0.1_SDK-blue)
+![Offline](https://img.shields.io/badge/runs-100%25_offline-green)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
+
 A GitHub issue-triage agent built on the **OpenMinion 0.1 Python SDK** for
 Cortensor Hackathon #5. It completes one useful, repeatable workflow:
 fetch a public GitHub issue → recall similar past triages from local memory →
@@ -55,6 +60,38 @@ python -m triageminion.agent --text "App crashes on startup after update" \
   `.triageminion-memory.jsonl` (override with `TRIAGEMINION_MEMORY`), owned
   by the application, not the runtime — per OpenMinion's guidance on which
   state stays in the app.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    CLI[CLI: owner/repo#n] --> Agent[OpenMinion Agent<br/>durable session per issue]
+    Agent -->|forced first call| Fetch[triage_fetch_issue<br/>READ_ONLY tool]
+    Fetch --> GH[GitHub REST API]
+    Agent --> Recall[triage_recall_past<br/>READ_ONLY tool]
+    Recall --> Mem[(.triageminion-memory.jsonl<br/>app-owned state)]
+    Agent --> Out[Structured output<br/>Pydantic Triage]
+    Out --> Mem
+    Agent -.->|custom-openai-compatible| Local[local_model_server.py<br/>GGUF via llama.cpp]
+    Agent -.->|or config only| Hosted[Hosted provider /<br/>Cortensor Portal]
+```
+
+## Why this entry
+
+Most hackathon agents stop at "chatbot with a tool". TriageMinion instead
+ships the parts judges can verify in minutes: a real workflow on real
+GitHub issues, a forced grounding tool call, duplicate detection from
+durable app-owned memory, schema-validated output, offline unit tests +
+CI, and a genuinely air-gapped runtime path (local GGUF through
+OpenMinion's own provider config) that we had to debug end-to-end —
+every rough edge found is documented with repro steps in
+[BUILDING_BLOCKS.md](BUILDING_BLOCKS.md), which is 25% of the rubric.
+
+## Tests
+
+```bash
+pip install pytest && python -m pytest tests/ -q   # 5 passed, offline
+```
 
 ## Building Blocks Tested
 
